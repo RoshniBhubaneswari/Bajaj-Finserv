@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <title>BFHL Tree Analyzer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<h1>🌳 BFHL Tree Analyzer</h1>
+
+<p>Enter edges (comma separated):</p>
+
+<textarea id="inputData" placeholder="Example: A->B, B->C, C->D"></textarea>
+
+<br>
+<button onclick="sendData()">Submit</button>
+
+<div id="output"></div>
+
+<script>
+async function sendData() {
+    const rawInput = document.getElementById("inputData").value;
+    const dataArray = rawInput.split(",").map(x => x.trim());
+
+    document.getElementById("output").innerHTML = "Loading...";
+
+    try {
+        const response = await fetch("http://localhost:3000/bfhl", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ data: dataArray })
+        });
+
+        const result = await response.json();
+        displayResult(result);
+
+    } catch (error) {
+        console.log("ERROR:", error);
+        document.getElementById("output").innerHTML =
+            "<p class='error'>Error connecting to server</p>";
+    }
+}
+
+function displayResult(res) {
+    let html = "";
+
+    html += `<h3>User</h3>`;
+    html += `<p>${res.user_id}</p>`;
+
+    html += `<h3>Hierarchies</h3>`;
+    (res.hierarchies || []).forEach(h => {
+        html += `<div class="card">`;
+        html += `<b>Root:</b> ${h.root}<br>`;
+        html += `<b>Depth:</b> ${h.depth || "N/A"}<br>`;
+        html += `<b>Cycle:</b> ${h.has_cycle ? "Yes" : "No"}<br>`;
+        html += `<pre>${JSON.stringify(h.tree, null, 2)}</pre>`;
+
+
+    html += `</div>`;
+});
+
+html += `<h3>Invalid Entries</h3>`;
+html += `<p>${(res.invalid_entries || []).join(", ") || "None"}</p>`;
+
+html += `<h3>Duplicate Edges</h3>`;
+html += `<p>${(res.duplicate_edges || []).join(", ") || "None"}</p>`;
+
+html += `<h3>Summary</h3>`;
+html += `<p>Total Trees: ${res.summary.total_trees}</p>`;
+html += `<p>Total Cycles: ${res.summary.total_cycles}</p>`;
+html += `<p>Largest Root: ${res.summary.largest_tree_root}</p>`;
+
+document.getElementById("output").innerHTML = html;
+
+} </script>
+
+</body>
+</html>
